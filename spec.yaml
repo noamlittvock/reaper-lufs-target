@@ -1,0 +1,10 @@
+targets:
+  - track: "Kick"
+    lufs: -18
+    tolerance: 0.5
+  - track: "Vocal Bus"
+    lufs: -14
+    tolerance: 0.5
+  - track: "Master"
+    lufs: -9
+    tolerance: 0.5
