@@ -95,7 +95,9 @@ def setup_scripts(scripts_dir: Path) -> None:
 
 def write_args(tmp_dir: Path, args: dict) -> None:
     args_file = tmp_dir / "args.json"
-    args_file.write_text(json.dumps(args))
+    tmp_file = tmp_dir / ".args.json.tmp"
+    tmp_file.write_text(json.dumps(args), encoding="utf-8")
+    tmp_file.replace(args_file)
 
 
 def read_result(tmp_dir: Path, expect_after: float) -> dict:
@@ -106,9 +108,9 @@ def read_result(tmp_dir: Path, expect_after: float) -> dict:
     while time.time() < deadline:
         if result_file.exists() and result_file.stat().st_mtime > expect_after:
             try:
-                data = json.loads(result_file.read_text())
+                data = json.loads(result_file.read_text(encoding="utf-8"))
                 return data
-            except json.JSONDecodeError:
+            except (OSError, json.JSONDecodeError):
                 pass
         time.sleep(POLL_INTERVAL)
 
@@ -143,9 +145,15 @@ def run_reaper_script(reaper_path: str, script_path: Path, tmp_dir: Path, args: 
 
 
 def load_spec(spec_path: str) -> list[dict]:
-    with open(spec_path) as f:
+    with open(spec_path, encoding="utf-8") as f:
         spec = yaml.safe_load(f)
+    if not isinstance(spec, dict):
+        log.error("Spec file must contain a YAML mapping")
+        sys.exit(1)
     targets = spec.get("targets", [])
+    if not isinstance(targets, list):
+        log.error("'targets' must be a list")
+        sys.exit(1)
     if not targets:
         log.error("No targets in spec file")
         sys.exit(1)
@@ -236,7 +244,7 @@ def main():
     }
 
     report_path = "session_report.json"
-    with open(report_path, "w") as f:
+    with open(report_path, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
 
     log.info("=== Session Complete ===")
